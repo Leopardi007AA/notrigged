@@ -3,6 +3,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-01-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
+  "triggers": { "crons": ["0 3 * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "notrigged", "database_id": "8bc71623-badb-4d2a-869d-d6b3acf2986d" }
   ]

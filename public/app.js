@@ -89,25 +89,19 @@ const TR = {
   'Recomputing the draw gives exactly this schedule': 'Rifacendo il sorteggio si ottiene lo stesso calendario',
 };
 
-// Secondo passo facoltativo della Guida C: traduci anche le frasi di «Perché io?».
+// Traduzione italiana delle frasi di «Perché io?» prodotte da explain() in core.js.
 function trWhy(line) {
   if (!IT) return line;
-  const pref = w => w === 'I want it' ? 'Voglio' : w === "Can't" ? 'Non posso' : 'OK';
+  const word = { 'wanted it': 'la volevi', 'said OK': 'avevi detto OK', 'said impossible': 'avevi detto che non potevi' };
   return line
-    .replace(/^(.+) got "(.+)"\.$/, '$1 ha ottenuto "$2".')
-    .replace(/^They marked this date as (.+)\.$/, 'Ha segnato questa data come: $1.')
-    .replace(/^(.+) is not scheduled in this round\.$/, '$1 non è nel calendario di questo giro.')
-    .replace(/^Marked dates: (.+)\.$/, 'Date segnate: $1.')
-    .replace(/ = (I want it|Can't|OK)/g, (_, w) => ' = ' + pref(w))
-    .replace(/^Either every reachable seat was taken by a student with fewer past turns or a stronger preference, or the only seats left were marked impossible for .+\.$/,
-      'O tutti i posti raggiungibili sono andati a chi aveva meno turni o una preferenza più forte, oppure gli unici posti rimasti erano quelli segnati come impossibili.')
-    .replace(/^Past turns: (.+) had (\d+) already; students with fewer past turns come first\.$/,
-      'Turni già fatti: $1 ne aveva già $2; passano prima gli studenti con meno turni.')
-    .replace(/^(\d+) of (\d+) seats are filled; nobody was given a date they marked as impossible\.$/,
-      '$1 posti su $2 sono pieni; nessuno ha ricevuto una data che aveva segnato come impossibile.')
-    .replace(/^When everything else was equal, the sealed dice decided \(seed (.+)\)\.$/,
-      'A parità di tutto il resto hanno deciso i dadi sigillati (segreto $1…).')
-    .replace(/marked this date as (I want it|Can't|OK)/, (_, w) => 'segnato questa data come ' + pref(w));
+    .replace('You marked every date as impossible.', 'Hai segnato tutte le date come impossibili.')
+    .replace(/^You are not in this round\..*Your past turns: (\d+)\.$/,
+      'Non sei in questo giro. Ogni posto che potevi prendere è andato a chi aveva meno turni, un desiderio più forte o, a parità, un dado sigillato più fortunato. Turni già fatti: $1.')
+    .replace(/^You got (.+): you (wanted it|said OK|said impossible), and your past turns are (\d+)\.$/,
+      (_, date, w, n) => `Hai ottenuto ${date}: ${word[w]}, e i tuoi turni già fatti sono ${n}.`)
+    .replace('Without you, one seat would have stayed empty: nobody else could cover it.', 'Senza di te un posto sarebbe rimasto vuoto: nessun altro poteva coprirlo.')
+    .replace(/^Without you, (.+) would have entered\.$/,
+      (_, who) => `Al tuo posto sarebbe entrato: ${who.replaceAll('past turns', 'turni fatti')}.`);
 }
 
 // Result screen, shared by real rounds and the demo.

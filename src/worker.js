@@ -111,6 +111,14 @@ async function api(request, env, path) {
 }
 
 export default {
+  // Runs once a day (see "triggers" in wrangler.jsonc): delete rounds older than 60 days.
+  async scheduled(_event, env) {
+    const old = "created_at < datetime('now','-60 days')";
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM ballots WHERE round_id IN (SELECT id FROM rounds WHERE ${old})`),
+      env.DB.prepare(`DELETE FROM rounds WHERE ${old}`),
+    ]);
+  },
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/')) {
