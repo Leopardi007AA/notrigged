@@ -3,6 +3,7 @@ import { draw, explain, verify, sha256, randomHex, receiptFor, setupPrint } from
 const app = document.getElementById('app');
 const IT = (new URLSearchParams(location.search).get('lang') ?? navigator.language).startsWith('it');
 const t = (en, it) => IT ? it : en;
+document.documentElement.lang = IT ? 'it' : 'en';
 document.getElementById('lang').append(Object.assign(document.createElement('a'),
   { href: IT ? '?lang=en' + location.hash : '?lang=it' + location.hash, textContent: IT ? 'English' : 'Italiano' }));
 
@@ -22,17 +23,17 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify({ ...this.get(k), ...v })); } catch { /* private mode */ } },
 };
 async function call(path, method = 'GET', body) {
-  const res = await fetch('/api/rounds' + path, { method, body: body && JSON.stringify(body) });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error);
+  const res = await fetch('/api/rounds' + path, { method, body: body && JSON.stringify(body), headers: body ? { 'Content-Type': 'application/json' } : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
   return data;
 }
 const guard = fn => async (...args) => { try { await fn(...args); } catch (e) { alert(e.message); } };
 const base = () => location.origin + location.pathname + location.search;
 
 function home() {
-  const title = h('input', { id: 'title', maxlength: 60, value: 'History, January' });
-  const dates = h('textarea', { id: 'dates', rows: 4 }, 'Mon 11 Jan, 2\nThu 14 Jan, 2\nMon 18 Jan, 2');
+  const title = h('input', { id: 'title', maxlength: 60, value: IT ? 'Storia, gennaio' : 'History, January' });
+  const dates = h('textarea', { id: 'dates', rows: 4 }, IT ? 'Lun 11 gen, 2\nGio 14 gen, 2\nLun 18 gen, 2' : 'Mon 11 Jan, 2\nThu 14 Jan, 2\nMon 18 Jan, 2');
   const names = h('textarea', { id: 'names', rows: 8 }, 'Anna, 0\nBruno, 1\nChiara, 0\nDavide, 0\nElena, 1\nFabio, 0');
   const lines = el => el.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => x.split(',').map(y => y.trim()));
   const create = guard(async () => {
@@ -47,7 +48,7 @@ function home() {
     h('h1', {}, t('The class draw you can check yourself.', 'Il sorteggio di classe che puoi controllare tu.')),
     h('p', {}, t('Who volunteers for the oral exam, and when? Everyone says what suits them, the computer finds the fairest schedule, and every classmate can check it was not rigged.',
       'Chi va volontario all’interrogazione, e quando? Ognuno dice cosa gli va bene, il computer trova il calendario più equo e ogni compagno può controllare che non sia truccato.')),
-    h('a', { href: '#demo' }, h('button', { class: 'primary' }, t('Try the 30-second demo', 'Prova la demo da 30 secondi'))),
+    h('p', {}, h('a', { href: '#demo', class: 'btn primary' }, t('Try the 30-second demo', 'Prova la demo da 30 secondi'))),
     h('div', { class: 'card' },
       h('h2', {}, t('Start a real round', 'Crea un giro vero')),
       h('label', { for: 'title' }, t('Title', 'Titolo')), title,
@@ -77,6 +78,38 @@ function scheduleList(proof) {
       .map(x => x.student === null ? t('(empty)', '(vuoto)') : proof.round.students[x.student].name).join(', '))));
 }
 
+// --- Parte 5 della Guida C: controlli di verifica in italiano (?lang=it) ---
+const TR = {
+  'The revealed secret matches the seal published before voting': 'Il segreto rivelato corrisponde al sigillo',
+  'The seal is the one your browser saw first': 'Il sigillo è quello visto all’inizio',
+  'Class list, past turns and dates were not edited': 'Elenco, turni e date non modificati',
+  'Every published ballot matches its receipt': 'Ogni scheda corrisponde alla sua ricevuta',
+  'Your own ballot is included, unchanged': 'La tua scheda c’è ed è invariata',
+  'Nobody has two ballots': 'Nessuno ha due schede',
+  'Recomputing the draw gives exactly this schedule': 'Rifacendo il sorteggio si ottiene lo stesso calendario',
+};
+
+// Secondo passo facoltativo della Guida C: traduci anche le frasi di «Perché io?».
+function trWhy(line) {
+  if (!IT) return line;
+  const pref = w => w === 'I want it' ? 'Voglio' : w === "Can't" ? 'Non posso' : 'OK';
+  return line
+    .replace(/^(.+) got "(.+)"\.$/, '$1 ha ottenuto "$2".')
+    .replace(/^They marked this date as (.+)\.$/, 'Ha segnato questa data come: $1.')
+    .replace(/^(.+) is not scheduled in this round\.$/, '$1 non è nel calendario di questo giro.')
+    .replace(/^Marked dates: (.+)\.$/, 'Date segnate: $1.')
+    .replace(/ = (I want it|Can't|OK)/g, (_, w) => ' = ' + pref(w))
+    .replace(/^Either every reachable seat was taken by a student with fewer past turns or a stronger preference, or the only seats left were marked impossible for .+\.$/,
+      'O tutti i posti raggiungibili sono andati a chi aveva meno turni o una preferenza più forte, oppure gli unici posti rimasti erano quelli segnati come impossibili.')
+    .replace(/^Past turns: (.+) had (\d+) already; students with fewer past turns come first\.$/,
+      'Turni già fatti: $1 ne aveva già $2; passano prima gli studenti con meno turni.')
+    .replace(/^(\d+) of (\d+) seats are filled; nobody was given a date they marked as impossible\.$/,
+      '$1 posti su $2 sono pieni; nessuno ha ricevuto una data che aveva segnato come impossibile.')
+    .replace(/^When everything else was equal, the sealed dice decided \(seed (.+)\)\.$/,
+      'A parità di tutto il resto hanno deciso i dadi sigillati (segreto $1…).')
+    .replace(/marked this date as (I want it|Can't|OK)/, (_, w) => 'segnato questa data come ' + pref(w));
+}
+
 // Result screen, shared by real rounds and the demo.
 function results(proof, me, memory, isDemo) {
   const who = h('select', { 'aria-label': t('Choose a student', 'Scegli uno studente') },
@@ -88,13 +121,13 @@ function results(proof, me, memory, isDemo) {
     const ok = checks.every(c => c.ok);
     report.replaceChildren(
       h('p', { class: 'verdict ' + (ok ? 'good' : 'bad') }, ok ? t('VERIFIED: all checks pass', 'VERIFICATO: tutti i controlli superati') : t('TAMPERED', 'MANOMESSO')),
-      h('ul', {}, checks.map(c => h('li', { class: c.ok ? 'pass' : 'fail' }, c.label))));
+      h('ul', {}, checks.map(c => h('li', { class: c.ok ? 'pass' : 'fail' }, IT ? (TR[c.label] ?? c.label) : c.label))));
   };
   const cheat = () => {
     const fake = structuredClone(proof);
     const seat = fake.schedule.find(x => x.student !== null);
     const lucky = fake.round.students.findIndex((_, i) => !fake.schedule.some(x => x.student === i));
-    if (!seat || lucky < 0) return alert('Nobody is free to swap in.');
+    if (!seat || lucky < 0) return alert(t('Nobody is free to swap in.', 'Nessuno è libero per lo scambio.'));
     const out = fake.round.students[seat.student].name;
     seat.student = lucky;
     check(fake).then(() => report.prepend(h('p', {},
@@ -103,14 +136,14 @@ function results(proof, me, memory, isDemo) {
   };
   const download = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(proof)], { type: 'application/json' }));
-    h('a', { href: url, download: 'proof.json' }).click();
+    const a = h('a', { href: url, download: 'proof.json' }); document.body.append(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
   };
   return [
     h('div', { class: 'card' }, h('h2', {}, t('Schedule', 'Calendario')), scheduleList(proof)),
     h('div', { class: 'card' }, h('h2', {}, t('Why me?', 'Perché io?')), h('div', { class: 'row' }, who,
       h('button', { onclick: guard(async () => why.replaceChildren(...(await explain(proof.round, proof.seed,
-        proof.ballots, proof.schedule, Number(who.value))).map(line => h('li', {}, line)))) }, t('Explain', 'Spiega'))), why),
+        proof.ballots, proof.schedule, Number(who.value))).map(line => h('li', {}, trWhy(line))))) }, t('Explain', 'Spiega'))), why),
     h('div', { class: 'card' }, h('h2', {}, t('Do not trust us. Check.', 'Non fidarti. Controlla.')),
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: guard(() => check(proof)) }, t('Verify on my device', 'Verifica sul mio dispositivo')),
@@ -198,7 +231,7 @@ async function route() {
     if (hash === 'demo') demo();
     else if (hash.startsWith('r=')) await roundPage(new URLSearchParams(hash));
     else home();
-  } catch (e) { show(h('p', { class: 'card' }, e.message), h('a', { href: '#' }, 'Home')); }
+  } catch (e) { show(h('p', { class: 'card' }, e.message), h('p', {}, h('a', { href: '#' }, 'Home'))); }
 }
 addEventListener('hashchange', route);
 route();

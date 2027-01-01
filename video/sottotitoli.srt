@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:06,811
+In my school, students volunteer for oral exams. We sort it out in a group chat. Then someone says: it was rigged.
+
+2
+00:00:07,298 --> 00:00:11,190
+This is NotRigged, for class reps and their classmates.
+
+3
+00:00:11,676 --> 00:00:17,028
+I say what suits me. The draw finds the best schedule.
+
+4
+00:00:17,514 --> 00:00:20,920
+Every pick comes with a reason.
+
+5
+00:00:21,407 --> 00:00:26,758
+Don't trust us: check. If anyone edits the result, it shows.
+
+6
+00:00:27,245 --> 00:00:32,596
+Real rounds use private links: each student votes from their own phone, and the secret stays sealed until the draw.
+
+7
+00:00:33,083 --> 00:00:36,975
+Sealed secret before voting, optimal assignment written from scratch, tests on every push.
+
+8
+00:00:37,461 --> 00:00:41,840
+It can't protect voters who never check. Try the demo now.

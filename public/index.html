@@ -4,11 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NotRigged: the class draw you can check yourself</title>
+  <meta name="description" content="NotRigged decides who volunteers for the oral exam, and when — fairly, and checkable by every classmate on their own phone.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header><a href="#">Not<b>Rigged</b></a><span id="lang"></span></header>
-  <main id="app" aria-live="polite">Loading…</main>
+  <header class="topbar">
+    <a class="brand" href="#">Not<b>Rigged</b></a>
+    <nav aria-label="Language / Lingua">
+      <a href="#demo">30-second demo · Demo da 30 secondi</a>
+      <span id="lang"></span>
+    </nav>
+  </header>
+  <main id="app" aria-live="polite" tabindex="-1">
+    <noscript><p class="card">NotRigged needs JavaScript to run the draw in your browser. / NotRigged richiede JavaScript per eseguire il sorteggio nel tuo browser.</p></noscript>
+  </main>
+  <footer><p>The secret is sealed before voting and revealed at the draw. Verify on your own device: don't trust us, check. / Il segreto è sigillato prima del voto e rivelato al sorteggio. Verifica sul tuo dispositivo: non fidarti, controlla.</p></footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -26,3 +26,13 @@ li { padding:8px 0; border-bottom:1px solid var(--line); }
 .fail::before { content:"✖ "; }
 .verdict { font-size:1.6rem; font-weight:800; }
 .good { color:var(--ok); } .bad { color:var(--accent); }
+
+/* Persona C: header completo, footer, pulsanti-link, nessun overflow orizzontale */
+.topbar { display:flex; flex-wrap:wrap; gap:.5rem 1.25rem; align-items:center; justify-content:space-between; }
+.topbar nav { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; }
+.brand { font-weight:800; }
+footer { max-width:720px; margin:auto; padding:0 16px 24px; color:var(--soft); font-size:.9rem; }
+.btn { display:inline-block; text-decoration:none; border-radius:999px; padding:10px 14px; min-height:44px; }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:700; }
+main:focus { outline:none; }
+@media (max-width:480px){ .row > strong{ min-width:100%; } }
