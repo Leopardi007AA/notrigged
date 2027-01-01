@@ -1,52 +1,69 @@
 # NotRigged: a class draw you can check yourself
 
-Students say which oral-exam dates suit them. NotRigged builds the fairest schedule and lets every
-classmate verify, on their own device, that nobody changed it.
+Students say which oral-exam dates suit them. NotRigged builds a schedule from their preferences and lets classmates check the result on their own devices.
 
-**Live:** PASTE_YOUR_URL   **Demo:** PASTE_YOUR_URL/#demo
+**Live:** https://notrigged.notrigged.workers.dev
+**Demo:** https://notrigged.notrigged.workers.dev/#demo
 
 ## Rules of the draw (strict priority)
-1. Nobody gets a date they marked impossible.  2. Fill as many seats as possible.
-3. Fewer past turns go first.  4. Respect wishes.  5. Sealed dice break ties.
-A student who does not vote counts as "OK" for every date.
+
+1. Nobody gets a date they marked impossible.
+2. Fill as many seats as possible.
+3. Fewer past turns go first.
+4. Respect wishes.
+5. Sealed dice break ties.
+
+A student who does not vote counts as “OK” for every date.
 
 ## How it works
-- `public/core.js`: Hungarian algorithm (optimal assignment), written from scratch, shared by server and browser.
-- Commit-reveal: SHA-256 of a secret seed is shown before voting; the dice come from seed + setup + all ballots.
-- Receipts: each ballot gets a hash that its author can look for after the draw.
-- `src/worker.js`: Cloudflare Worker + D1 (SQL). Personal keys are stored only as hashes.
 
-## Run it
-    npm install
-    npm run db:local
-    npm run dev        # http://localhost:8787
-    npm test
-    node verify.js proof.json
+- `public/core.js`: Hungarian assignment algorithm and shared verification logic.
+- Commit-reveal: a SHA-256 commitment to a secret seed is published before voting; the seed is revealed after the round closes.
+- Receipts: each ballot receives a hash receipt that its author can check.
+- `src/worker.js`: Cloudflare Worker API backed by D1. Personal ballot keys are stored as hashes.
+
+## Run locally
+
+Requirements: Node.js 22 or later.
+
+```sh
+npm ci
+npm run db:local
+npm run dev        # http://localhost:8787
+npm test
+node verify.js proof.json
+```
 
 ## Deploy
-    npx wrangler login
-    npx wrangler d1 create notrigged     # paste database_id into wrangler.jsonc
-    npm run db:remote
-    npm run deploy
 
-## Threat model (what it does and does not protect)
-| Attack | Protection |
+```sh
+npx wrangler login
+npx wrangler d1 create notrigged  # set the returned database_id in wrangler.jsonc
+npm run db:remote
+npm run deploy
+```
+
+The repository currently pins the patched transitive `ws` dependency through an npm override. Verify dependencies with `npm audit` and run the tests before merging changes.
+
+## Threat model: what it does and does not protect
+
+| Attack | Protection / limitation |
 |---|---|
-| Rep or anyone edits the published schedule or ballots | Detected by recomputation and receipts |
-| Server picks the dice after seeing the votes | Seed is sealed before voting; browsers remember the seal |
-| Rep, who holds the personal links, changes your vote | Detected only if you check your receipt |
-| Rep or server votes for someone who did not vote | Detected only if that student opens their link |
-| Server operator drops the ballot of a student who never checks | NOT detected |
+| Someone edits the published schedule or ballots | Recalculation and receipts are intended to reveal changes. |
+| Server chooses the tie-breaking seed after seeing votes | The seed commitment is published before voting. |
+| Representative holding a student's personal link changes that student's vote | Detection depends on the student checking their receipt. |
+| Server operator drops the ballot of a student who never checks | **Not detected.** |
 
-Ballots are secret until the round closes, then public, so that anyone can recompute the result.
-No reasons, emails or real names are needed. The rep can delete a round through the API, and rounds are deleted automatically after 60 days.
+Ballots are secret until a round closes, then become public so the result can be recomputed. Do not use real class data until privacy, consent, and retention have been reviewed. Rounds are configured for automatic deletion after 60 days; verify the scheduled cleanup in the deployed environment before relying on it.
 
-## Credits and AI use
-- The first version of the code and this README was written with Claude (AI by Anthropic), as were the automatic 60-day cleanup and the Italian "Why me?" translation.
-- Images: REPLACE (which AI tool made the illustrations, if you keep any).
-- Video and voice: REPLACE (how they were made).
-- What the team did itself: REPLACE (only things you really did).
-- Tools: Cloudflare Workers, D1, Wrangler.
+## Credits, AI use, and team contributions
+
+The supplied starter-kit guide attributes the initial code to Claude (Anthropic). The project notes also attribute the README, 60-day cleanup, and Italian “Perché io?” translation to Claude; the team should confirm that attribution with the authors before final submission.
+
+The main-branch history records a Role C commit covering the interface, Italian translation, tests, video, and images. It also records the initial repository integration and Cloudflare D1 configuration. Role B should confirm and document its specific work (including any additional tests or benchmark) before submission; the initial kit files were integrated into the repository by the team lead, so Git history alone does not identify every original author.
+
+The repository includes screenshots, illustrations, a demo video, and subtitles. Their exact creator, image-generation source, and video/voice production method are not fully documented in the repository; Role C should add accurate credits before final submission. Do not describe the service as decentralized: it uses a central Cloudflare Worker and D1 database.
 
 ## License
+
 MIT, see [LICENSE](LICENSE).
